@@ -42,7 +42,7 @@
 
     function parseParams() {
       const search = new URLSearchParams(window.location.search);
-      const rawHash = window.location.hash.replace(/^#/, '');
+      const rawHash = window.location.hash.replace(https://pcmynnashubazwqghguv.supabase.co'');
       const hash = new URLSearchParams(rawHash.includes('?') ? rawHash.split('?')[1] : rawHash);
       const get = (k) => search.get(k) || hash.get(k) || '';
       return {
