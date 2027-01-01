@@ -1,38 +1,55 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<!doctype html>
+<html lang="en" dir="ltr">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>تأكيد البريد - Kastoraq</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Kastoraq — Email Confirmation</title>
   <style>
-    body {
-      font-family: system-ui, -apple-system, sans-serif;
-      background: #0f172a;
-      color: #f8fafc;
-      display: flex;
-      min-height: 100vh;
-      margin: 0;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 24px;
-    }
-    .card {
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 16px;
-      padding: 32px 24px;
-      max-width: 420px;
-      width: 100%;
-    }
-    h1 { margin: 0 0 12px; font-size: 22px; color: #38bdf8; }
-    p { margin: 0; line-height: 1.7; color: #cbd5e1; }
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 32px; background: #0f172a; color: #f8fafc; display: grid; place-items: center; min-height: 100vh; }
+    .card { max-width: 520px; width: 100%; background: #1e293b; border-radius: 16px; padding: 28px; box-sizing: border-box; }
+    h1 { margin: 0 0 12px; font-size: 22px; }
+    p { margin: 0; line-height: 1.6; color: #cbd5e1; }
   </style>
 </head>
 <body>
-  <div class="card">
-    <h1>تم تأكيد بريدك الإلكتروني</h1>
-    <p>يمكنك الآن العودة إلى تطبيق <strong>Kastoraq</strong> وتسجيل الدخول أو متابعة تفعيل الترخيص.</p>
-  </div>
+  <main class="card">
+    <h1 id="title">Email confirmed</h1>
+    <p id="desc">You can now return to Kastoraq and continue.</p>
+  </main>
+
+  <script>
+    const I18N = {
+      ar: { dir: 'rtl', title: 'تم تأكيد البريد الإلكتروني', desc: 'يمكنك الآن العودة إلى Kastoraq والمتابعة.' },
+      en: { dir: 'ltr', title: 'Email confirmed', desc: 'You can now return to Kastoraq and continue.' },
+      fr: { dir: 'ltr', title: 'E-mail confirmé', desc: 'Vous pouvez maintenant revenir dans Kastoraq.' },
+      es: { dir: 'ltr', title: 'Correo confirmado', desc: 'Ya puedes volver a Kastoraq y continuar.' },
+      tr: { dir: 'ltr', title: 'E-posta doğrulandı', desc: 'Şimdi Kastoraq uygulamasına dönüp devam edebilirsiniz.' },
+      de: { dir: 'ltr', title: 'E-Mail bestätigt', desc: 'Du kannst jetzt zu Kastoraq zurückkehren.' },
+      it: { dir: 'ltr', title: 'Email confermata', desc: 'Ora puoi tornare su Kastoraq e continuare.' },
+      pt: { dir: 'ltr', title: 'E-mail confirmado', desc: 'Agora você pode voltar ao Kastoraq e continuar.' },
+      ru: { dir: 'ltr', title: 'Почта подтверждена', desc: 'Теперь вы можете вернуться в Kastoraq.' },
+      zh: { dir: 'ltr', title: '邮箱已确认', desc: '现在可以返回 Kastoraq 继续操作。' }
+    };
+
+    function resolveLang() {
+      const searchLang = new URLSearchParams(window.location.search).get('lang');
+      const raw = (searchLang || '').trim().toLowerCase().split(/[-_]/)[0];
+      if (I18N[raw]) return raw;
+
+      const hash = window.location.hash.replace(/^#/, '');
+      const hashMatch = hash.match(/(?:^|[?&#])lang=([a-zA-Z_-]+)/);
+      const hashLang = hashMatch ? hashMatch[1].toLowerCase().split(/[-_]/)[0] : '';
+      if (I18N[hashLang]) return hashLang;
+
+      return 'en';
+    }
+
+    const lang = resolveLang();
+    const pack = I18N[lang];
+    document.documentElement.lang = lang;
+    document.documentElement.dir = pack.dir;
+    document.getElementById('title').textContent = pack.title;
+    document.getElementById('desc').textContent = pack.desc;
+  </script>
 </body>
 </html>
