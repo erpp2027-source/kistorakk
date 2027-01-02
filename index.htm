@@ -108,7 +108,8 @@
 
       try {
         if (code) {
-          const { error } = await supabaseClient.auth.exchangeCodeForSession(code);
+                  showError("تفاصيل الخطأ: " + (err?.message || err));
+          
           if (error) throw error;
         }
 
