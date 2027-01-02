@@ -1,100 +1,155 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Kastoraq</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kastoraq - المصادقة</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    body { font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 32px; background: #0f172a; color: #f8fafc; display: grid; place-items: center; min-height: 100vh; }
-    .card { max-width: 520px; width: 100%; background: #1e293b; border-radius: 16px; padding: 28px; box-sizing: border-box; }
-    h1 { margin: 0 0 12px; font-size: 22px; }
-    p { margin: 0 0 16px; line-height: 1.6; color: #cbd5e1; }
-    .actions { display: flex; gap: 12px; flex-wrap: wrap; }
-    .btn { display: inline-block; padding: 10px 16px; border-radius: 10px; text-decoration: none; font-weight: 600; background: #38bdf8; color: #0f172a; }
-    .hint { font-size: 13px; color: #94a3b8; margin-top: 12px; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f4f6f9;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 16px;
+    }
+    .card {
+      background: #fff;
+      padding: 28px;
+      border-radius: 12px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+      max-width: 400px;
+      width: 100%;
+      text-align: center;
+    }
+    input {
+      width: 100%;
+      padding: 12px;
+      margin: 8px 0;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      box-sizing: border-box;
+      font-size: 15px;
+    }
+    button, .btn {
+      display: inline-block;
+      width: 100%;
+      padding: 12px;
+      margin-top: 10px;
+      background: #0d6efd;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+      text-decoration: none;
+      box-sizing: border-box;
+    }
+    .hidden { display: none; }
+    .error { color: #dc3545; margin-top: 10px; font-size: 14px; }
+    .success { color: #198754; margin-top: 10px; font-size: 15px; }
   </style>
 </head>
 <body>
-  <main class="card">
-    <h1 id="title">تم تأكيد البريد الإلكتروني</h1>
-    <p id="desc">يمكنك الآن العودة إلى Kastoraq والمتابعة.</p>
-    <div class="actions" id="actions" hidden>
-      <a id="openAppBtn" class="btn" href="#">فتح Kastoraq</a>
+  <div class="card">
+    <h2>Kastoraq</h2>
+    <p id="status">جاري التحقق من الرابط...</p>
+
+    <form id="reset-form" class="hidden">
+      <input type="password" id="new-password" placeholder="كلمة المرور الجديدة" minlength="6" required />
+      <input type="password" id="confirm-password" placeholder="تأكيد كلمة المرور" minlength="6" required />
+      <button type="submit">حفظ كلمة المرور</button>
+    </form>
+
+    <div id="done-section" class="hidden">
+      <p id="done-msg" class="success"></p>
+      <a href="kastoraq://auth-callback" class="btn">فتح تطبيق Kastoraq</a>
+      <p style="font-size:13px;color:#666;margin-top:10px;">
+        إذا لم يُفتح التطبيق تلقائياً، افتح Kastoraq وسجّل الدخول بكلمة المرور الجديدة.
+      </p>
     </div>
-    <div class="hint" id="hint" hidden></div>
-  </main>
+
+    <p id="error-msg" class="error hidden"></p>
+  </div>
 
   <script>
-    const I18N = {
-      ar: { dir: 'rtl', title: 'تم تأكيد البريد الإلكتروني', desc: 'يمكنك الآن العودة إلى Kastoraq والمتابعة.', recoveryTitle: 'استعادة كلمة المرور', recoveryDesc: 'تم استلام رابط الاستعادة. افتح Kastoraq أو أكمل التعيين من داخل الجلسة نفسها.', errorTitle: 'تعذر إكمال الطلب', errorDesc: 'الرابط غير صالح أو منتهي الصلاحية. اطلب رابطاً جديداً من التطبيق.', openApp: 'فتح Kastoraq' },
-      en: { dir: 'ltr', title: 'Email confirmed', desc: 'You can now return to Kastoraq and continue.', recoveryTitle: 'Password recovery', recoveryDesc: 'Recovery link received. Open Kastoraq or complete the reset in the same session.', errorTitle: 'Unable to complete request', errorDesc: 'This link is invalid or expired. Request a new link from the app.', openApp: 'Open Kastoraq' },
-      fr: { dir: 'ltr', title: 'E-mail confirmé', desc: 'Vous pouvez maintenant revenir dans Kastoraq.', recoveryTitle: 'Réinitialisation du mot de passe', recoveryDesc: 'Lien reçu. Ouvrez Kastoraq ou poursuivez dans la même session.', errorTitle: 'Impossible de terminer', errorDesc: 'Lien invalide ou expiré. Demandez un nouveau lien.', openApp: 'Ouvrir Kastoraq' },
-      es: { dir: 'ltr', title: 'Correo confirmado', desc: 'Ya puedes volver a Kastoraq y continuar.', recoveryTitle: 'Restablecer contraseña', recoveryDesc: 'Enlace recibido. Abre Kastoraq o continúa en la misma sesión.', errorTitle: 'No se pudo completar', errorDesc: 'El enlace no es válido o caducó. Solicita uno nuevo.', openApp: 'Abrir Kastoraq' },
-      tr: { dir: 'ltr', title: 'E-posta doğrulandı', desc: 'Şimdi Kastoraq uygulamasına dönüp devam edebilirsiniz.', recoveryTitle: 'Şifre sıfırlama', recoveryDesc: 'Bağlantı alındı. Kastoraq uygulamasını açın veya aynı oturumda devam edin.', errorTitle: 'İşlem tamamlanamadı', errorDesc: 'Bağlantı geçersiz veya süresi dolmuş. Yeni bağlantı isteyin.', openApp: 'Kastoraq Aç' },
-      de: { dir: 'ltr', title: 'E-Mail bestätigt', desc: 'Du kannst jetzt zu Kastoraq zurückkehren.', recoveryTitle: 'Passwort zurücksetzen', recoveryDesc: 'Link erhalten. Öffne Kastoraq oder fahre in derselben Sitzung fort.', errorTitle: 'Vorgang fehlgeschlagen', errorDesc: 'Link ungültig oder abgelaufen. Fordere einen neuen Link an.', openApp: 'Kastoraq öffnen' },
-      it: { dir: 'ltr', title: 'Email confermata', desc: 'Ora puoi tornare su Kastoraq e continuare.', recoveryTitle: 'Ripristino password', recoveryDesc: 'Link ricevuto. Apri Kastoraq o continua nella stessa sessione.', errorTitle: 'Operazione non riuscita', errorDesc: 'Link non valido o scaduto. Richiedi un nuovo link.', openApp: 'Apri Kastoraq' },
-      pt: { dir: 'ltr', title: 'E-mail confirmado', desc: 'Agora você pode voltar ao Kastoraq e continuar.', recoveryTitle: 'Redefinir senha', recoveryDesc: 'Link recebido. Abra o Kastoraq ou continue na mesma sessão.', errorTitle: 'Não foi possível concluir', errorDesc: 'Link inválido ou expirado. Solicite um novo link.', openApp: 'Abrir Kastoraq' },
-      ru: { dir: 'ltr', title: 'Почта подтверждена', desc: 'Теперь вы можете вернуться в Kastoraq.', recoveryTitle: 'Сброс пароля', recoveryDesc: 'Ссылка получена. Откройте Kastoraq или продолжите в том же сеансе.', errorTitle: 'Не удалось завершить', errorDesc: 'Ссылка недействительна или устарела. Запросите новую.', openApp: 'Открыть Kastoraq' },
-      zh: { dir: 'ltr', title: '邮箱已确认', desc: '现在可以返回 Kastoraq 继续操作。', recoveryTitle: '重置密码', recoveryDesc: '已收到重置链接。请打开 Kastoraq 或在同一会话中继续。', errorTitle: '无法完成请求', errorDesc: '链接无效或已过期，请在应用中重新申请。', openApp: '打开 Kastoraq' }
-    };
+    const SUPABASE_URL = "https://pcmynnashubazwqghguv.supabase.co";
+    const SUPABASE_ANON_KEY = "ضع_هنا_مفتاح_anon_الخاص_بك";
 
-    const APP_SCHEME = 'kastoraq://auth-callback';
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    function parseParams() {
-      const search = new URLSearchParams(window.location.search);
-      const rawHash = window.location.hash.replace(https://pcmynnashubazwqghguv.supabase.co'');
-      const hash = new URLSearchParams(rawHash.includes('?') ? rawHash.split('?')[1] : rawHash);
-      const get = (k) => search.get(k) || hash.get(k) || '';
-      return {
-        lang: get('lang'),
-        type: get('type'),
-        code: get('code'),
-        accessToken: get('access_token'),
-        error: get('error') || get('error_code'),
-        errorDescription: get('error_description'),
-        rawHash
-      };
+    const statusEl = document.getElementById("status");
+    const resetForm = document.getElementById("reset-form");
+    const doneSection = document.getElementById("done-section");
+    const doneMsg = document.getElementById("done-msg");
+    const errorMsg = document.getElementById("error-msg");
+
+    function showError(msg) {
+      statusEl.classList.add("hidden");
+      errorMsg.textContent = msg;
+      errorMsg.classList.remove("hidden");
     }
 
-    function resolveLang(candidate) {
-      const raw = (candidate || '').trim().toLowerCase().split(/[-_]/)[0];
-      return I18N[raw] ? raw : 'ar';
+    function showDone(msg) {
+      statusEl.classList.add("hidden");
+      resetForm.classList.add("hidden");
+      doneMsg.textContent = msg;
+      doneSection.classList.remove("hidden");
     }
 
-    const params = parseParams();
-    const lang = resolveLang(params.lang);
-    const pack = I18N[lang];
+    async function init() {
+      const params = new URLSearchParams(window.location.search);
+      const hashParams = new URLSearchParams(window.location.hash.substring(1));
+      const code = params.get("code");
+      const type = params.get("type") || hashParams.get("type");
 
-    document.documentElement.lang = lang;
-    document.documentElement.dir = pack.dir;
-    document.title = `Kastoraq — ${pack.title}`;
+      try {
+        if (code) {
+          const { error } = await supabaseClient.auth.exchangeCodeForSession(code);
+          if (error) throw error;
+        }
 
-    const titleEl = document.getElementById('title');
-    const descEl = document.getElementById('desc');
-    const actionsEl = document.getElementById('actions');
-    const openAppBtn = document.getElementById('openAppBtn');
-    const hintEl = document.getElementById('hint');
-
-    if (params.error) {
-      titleEl.textContent = pack.errorTitle;
-      descEl.textContent = pack.errorDesc;
-      if (params.errorDescription) {
-        hintEl.textContent = decodeURIComponent(params.errorDescription.replace(/\+/g, ' '));
-        hintEl.hidden = false;
+        if (type === "recovery") {
+          statusEl.textContent = "أدخل كلمة المرور الجديدة:";
+          resetForm.classList.remove("hidden");
+        } else {
+          const { data: { session } } = await supabaseClient.auth.getSession();
+          if (session) {
+            showDone("تم تأكيد حسابك بنجاح!");
+          } else {
+            statusEl.textContent = "أدخل كلمة المرور الجديدة (أو تأكد أن الرابط صالح):";
+            resetForm.classList.remove("hidden");
+          }
+        }
+      } catch (err) {
+        showError("الرابط غير صالح أو منتهي الصلاحية. اطلب رابطاً جديداً من التطبيق.");
       }
-    } else if (params.type === 'recovery' || params.code || params.accessToken) {
-      titleEl.textContent = pack.recoveryTitle;
-      descEl.textContent = pack.recoveryDesc;
-      const query = new URLSearchParams({ lang });
-      if (params.type) query.set('type', params.type);
-      if (params.code) query.set('code', params.code);
-      openAppBtn.textContent = pack.openApp;
-      openAppBtn.href = `${APP_SCHEME}?${query.toString()}${params.rawHash ? '#' + params.rawHash : ''}`;
-      actionsEl.hidden = false;
-    } else {
-      titleEl.textContent = pack.title;
-      descEl.textContent = pack.desc;
     }
+
+    resetForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errorMsg.classList.add("hidden");
+
+      const p1 = document.getElementById("new-password").value;
+      const p2 = document.getElementById("confirm-password").value;
+
+      if (p1 !== p2) {
+        showError("كلمتا المرور غير متطابقتين.");
+        return;
+      }
+
+      const { error } = await supabaseClient.auth.updateUser({ password: p1 });
+      if (error) {
+        showError("تعذّر تحديث كلمة المرور: " + error.message);
+      } else {
+        showDone("تم تغيير كلمة المرور بنجاح!");
+      }
+    });
+
+    init();
   </script>
 </body>
 </html>
